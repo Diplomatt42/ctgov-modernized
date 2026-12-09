@@ -8,7 +8,7 @@ import { trialIssues } from '../engine/compliance.js';
 import { nearestSite } from '../engine/geo.js';
 import { SETTINGS, LINES, BIOMARKERS, PROCEDURES, OUTCOMES } from '../../data/vocab.js';
 import { esc, statusBadge, freshnessBadge, fmtDate, fmtMiles, slotsText, code, section, STATUS_LABEL, SPONSOR_TYPE_LABEL, CATEGORY_LABEL, verdictBadge, contactCheck, STUDY_TYPE_LABEL } from './components.js?v=2';
-import { profileFormHtml, wireProfileForm, criterionResultsTable, countsLine, openDoctorSummaryDialog, summaryDialogHtml } from './match.js?v=6';
+import { profileFormHtml, wireProfileForm, criterionResultsTable, countsLine, openDoctorSummaryDialog, summaryDialogHtml } from './match.js?v=7';
 import { sponsorFormHtml } from './register.js?v=6';
 import { siteMap } from './map.js';
 

@@ -326,8 +326,8 @@ export function renderMatch(root, route, ctx) {
     const trials = rows.map((r) => r.trial);
     const profile = persisted.profile || {};
     root.innerHTML = `<div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Search</a> › Check a patient profile</nav>
-      <header class="page-head"><h1>Check a patient profile</h1>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Search</a> › Search for trials as a clinician</nav>
+      <header class="page-head"><h1>Search for trials as a clinician</h1>
         <p class="lede">Import a sample EHR summary or enter what you know. Every field updates eligibility verdicts live—and unknown answers stay unknown, never disqualifying the patient.</p>
         <div class="scope-bar" aria-label="Trials being checked">
           <span class="scope-label">Testing against <strong>${esc(describeSearch(ctx))}</strong> (${trials.length} trials):</span>

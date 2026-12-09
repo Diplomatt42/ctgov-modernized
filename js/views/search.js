@@ -51,7 +51,7 @@ export function renderSearch(root, route, ctx) {
           <ul id="q-list" role="listbox" class="combo-list" hidden></ul>
         </div>
         <button class="btn btn-primary" type="submit">Search</button>
-        <a class="btn" href="#/match" id="check-profile">Check a patient profile</a>
+        <a class="btn" href="#/match" id="check-profile">Search for trials as a clinician</a>
       </form>
       <div class="demo-chips" aria-label="Try a demo scenario">
         <span class="demo-chips-label">Try a scenario:</span>

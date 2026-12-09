@@ -8,9 +8,9 @@ import { sponsors, sponsorById } from '../data/sponsors.js';
 import { buildTaxonomy } from './engine/taxonomy.js';
 import { startRouter, toPlainHash } from './router.js';
 import { persisted } from './store.js';
-import { renderSearch } from './views/search.js?v=4';
-import { renderTrial } from './views/trial.js?v=7';
-import { renderMatch } from './views/match.js?v=6';
+import { renderSearch } from './views/search.js?v=5';
+import { renderTrial } from './views/trial.js?v=8';
+import { renderMatch } from './views/match.js?v=7';
 import { renderDrug } from './views/drug.js?v=2';
 import { renderRegister } from './views/register.js?v=6';
 import { renderCompare } from './views/compare.js?v=6';
@@ -34,7 +34,7 @@ const routes = {
   changes: (root, route, ctx) => { location.hash = '#trial--DEMO-00412--sponsor'; renderTrial(root, { name: 'trial', params: ['DEMO-00412'], query: { view: 'sponsor' } }, ctx); },
   notfound: (root) => { root.innerHTML = '<div class="wrap"><h1>Page not found</h1><p><a href="#/">Go to search</a></p></div>'; },
 };
-const TITLES = { search: 'Search', trial: 'Trial', match: 'Check a patient', drug: 'Drug', register: 'Register a trial', compare: 'How does this compare to clinicaltrials.gov?', api: 'API and standards', saved: 'Saved', site: 'Site', investigator: 'Investigator', library: 'Criteria library', compliance: 'Compliance', changes: 'Study change feed' };
+const TITLES = { search: 'Search', trial: 'Trial', match: 'Search for trials as a clinician', drug: 'Drug', register: 'Register a trial', compare: 'How does this compare to clinicaltrials.gov?', api: 'API and standards', saved: 'Saved', site: 'Site', investigator: 'Investigator', library: 'Criteria library', compliance: 'Compliance', changes: 'Study change feed' };
 const NAV_GROUP = { changes: 'api', library: 'api', trial: 'search', drug: 'search', site: 'search', investigator: 'search' };
 
 const main = document.getElementById('main');
