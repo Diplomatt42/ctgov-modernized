@@ -7,8 +7,8 @@ import { investigators, investigatorById } from '../data/investigators.js';
 import { sponsors, sponsorById } from '../data/sponsors.js';
 import { buildTaxonomy } from './engine/taxonomy.js';
 import { startRouter, toPlainHash } from './router.js';
-import { persisted } from './store.js';
-import { renderSearch } from './views/search.js?v=5';
+import { persisted, persist, searchState } from './store.js';
+import { renderSearch, FACET_DEFAULTS } from './views/search.js?v=6';
 import { renderTrial } from './views/trial.js?v=8';
 import { renderMatch } from './views/match.js?v=7';
 import { renderDrug } from './views/drug.js?v=2';
@@ -38,6 +38,60 @@ const TITLES = { search: 'Search', trial: 'Trial', match: 'Search for trials as 
 const NAV_GROUP = { changes: 'api', library: 'api', trial: 'search', drug: 'search', site: 'search', investigator: 'search' };
 
 const main = document.getElementById('main');
+const tourHost = document.getElementById('tour-host');
+const visitedTourSteps = new Set();
+
+function mountTour() {
+  if (!tourHost || persisted.walkthroughDismissed) return;
+  tourHost.innerHTML = `<section class="tour-strip" id="tour-strip" aria-label="2-minute guided demo">
+    <div class="tour-head">
+      <div><strong>New here? 2-minute tour of what ClinicalTrials.gov Modernization Phase 2 unlocks</strong>
+        <span class="hint inline"> · Every trial is fictional; comparisons use live ClinicalTrials.gov API counts.</span></div>
+      <button type="button" class="btn btn-ghost btn-sm" id="dismiss-tour" aria-label="Dismiss tour">Hide</button>
+    </div>
+    <ol class="tour-steps">
+      <li><button type="button" class="tour-step" data-tour="pancreatic"><span class="tour-n">1</span><span><strong>Search “pancreatic cancer”</strong><span class="hint">See hierarchy + basket trials</span></span></button></li>
+      <li><a class="tour-step" href="#match" id="tour-match" data-tour="match"><span class="tour-n">2</span><span><strong>Match a patient (EHR)</strong><span class="hint">Live computable eligibility</span></span></a></li>
+      <li><a class="tour-step" href="#trial--DEMO-00412--patient" data-tour="trial"><span class="tour-n">3</span><span><strong>One record, three views</strong><span class="hint">Patient · Clinician · Sponsor</span></span></a></li>
+      <li><a class="tour-step" href="#compare" data-tour="compare"><span class="tour-n">4</span><span><strong>Compare vs. CT.gov</strong><span class="hint">Measured scorecard &amp; gaps</span></span></a></li>
+    </ol>
+  </section>`;
+  tourHost.querySelector('#dismiss-tour').onclick = () => {
+    persisted.walkthroughDismissed = true;
+    persist();
+    tourHost.innerHTML = '';
+  };
+  tourHost.querySelector('[data-tour="pancreatic"]').onclick = () => {
+    Object.assign(searchState, structuredClone(FACET_DEFAULTS), {
+      condition: 'PANCREATIC', drug: null, sponsor: null, site: null, text: '', includeBroader: true, shown: 25,
+    });
+    if (location.hash === '#search--condition--PANCREATIC') {
+      renderSearch(main, { name: 'search', params: [], query: { condition: 'PANCREATIC' } }, ctx);
+      syncTour({ name: 'search', params: [], query: { condition: 'PANCREATIC' } });
+    } else {
+      location.hash = '#search--condition--PANCREATIC';
+    }
+  };
+}
+
+function syncTour(route) {
+  if (!tourHost || !tourHost.firstElementChild) return;
+  let active = null;
+  if (route.name === 'search' && searchState.condition === 'PANCREATIC') active = 'pancreatic';
+  else if (route.name === 'match') active = 'match';
+  else if (route.name === 'trial' && route.params[0] === 'DEMO-00412') active = 'trial';
+  else if (route.name === 'compare') active = 'compare';
+  if (active) visitedTourSteps.add(active);
+  tourHost.querySelectorAll('.tour-step').forEach((el) => {
+    const key = el.dataset.tour;
+    const isActive = key === active;
+    el.classList.toggle('active', isActive);
+    el.classList.toggle('visited', visitedTourSteps.has(key));
+    if (isActive) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
+  });
+}
+
+mountTour();
 const updateSavedBadge = () => {
   const el = document.getElementById('nav-saved-count');
   if (!el) return;
@@ -60,9 +114,13 @@ document.addEventListener('click', (e) => {
   }
 });
 let lastName = null;
+let lastRoute = null;
+window.addEventListener('ct20:search-state', () => { if (lastRoute) syncTour(lastRoute); });
 startRouter(routes, (route, view) => {
+  lastRoute = route;
   const sameTrial = route.name === 'trial' && lastName === `trial/${route.params[0]}`;
   view(main, route, ctx);
+  syncTour(route);
   updateSavedBadge();
   document.querySelectorAll('[data-nav]').forEach((a) => {
     const on = a.dataset.nav === (NAV_GROUP[route.name] || route.name);

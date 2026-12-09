@@ -8,7 +8,7 @@ import { esc, statusBadge, freshnessBadge, fmtMiles, slotsText, matchNote, condi
 
 const PHASES = ['Phase 1', 'Phase 1/2', 'Phase 2', 'Phase 3', 'Phase 4', 'N/A'];
 const PAGE = 25;
-const FACET_DEFAULTS = { includeClosed: false, hasSlots: false, confirmedOnly: false, remoteScreening: false, localLabs: false, travelSupport: false, healthy: false, phases: [], sponsorTypes: [], sex: 'all',
+export const FACET_DEFAULTS = { includeClosed: false, hasSlots: false, confirmedOnly: false, remoteScreening: false, localLabs: false, travelSupport: false, healthy: false, phases: [], sponsorTypes: [], sex: 'all',
   age: null, ageMin: null, ageMax: null, placeText: '', place: null, radius: null, studyTypes: [], settings: [], lines: [], biomarkers: [] };
 
 export function currentRows(ctx) {
@@ -25,19 +25,6 @@ export function renderSearch(root, route, ctx) {
   s.shown = PAGE;
   root.innerHTML = `
   <div class="wrap">
-    ${persisted.walkthroughDismissed ? '' : `<section class="tour-strip" id="tour-strip" aria-label="2-minute guided demo">
-      <div class="tour-head">
-        <div><strong>New here? 2-minute tour of what ClinicalTrials.gov Modernization Phase 2 unlocks</strong>
-          <span class="hint inline"> · Every trial is fictional; comparisons use live ClinicalTrials.gov API counts.</span></div>
-        <button type="button" class="btn btn-ghost btn-sm" id="dismiss-tour" aria-label="Dismiss tour">Hide</button>
-      </div>
-      <ol class="tour-steps">
-        <li><button type="button" class="tour-step" data-demo="pancreatic"><span class="tour-n">1</span><span><strong>Search “pancreatic cancer”</strong><span class="hint">See hierarchy + basket trials</span></span></button></li>
-        <li><a class="tour-step" href="#match" id="tour-match"><span class="tour-n">2</span><span><strong>Match a patient (EHR)</strong><span class="hint">Live computable eligibility</span></span></a></li>
-        <li><a class="tour-step" href="#trial--DEMO-00412--patient"><span class="tour-n">3</span><span><strong>One record, three views</strong><span class="hint">Patient · Clinician · Sponsor</span></span></a></li>
-        <li><a class="tour-step" href="#compare"><span class="tour-n">4</span><span><strong>Compare vs. CT.gov</strong><span class="hint">Measured scorecard &amp; gaps</span></span></a></li>
-      </ol>
-    </section>`}
     <section class="search-hero" aria-labelledby="search-h">
       <div class="hero-text">
         <h1 id="search-h">Find a clinical trial</h1>
@@ -101,11 +88,6 @@ export function renderSearch(root, route, ctx) {
 }
 
 function wireDemoScenarios(root, ctx) {
-  const dismiss = root.querySelector('#dismiss-tour');
-  if (dismiss) dismiss.onclick = () => {
-    persisted.walkthroughDismissed = true; persist();
-    root.querySelector('#tour-strip')?.remove();
-  };
   root.querySelectorAll('[data-demo]').forEach((btn) => {
     btn.onclick = () => {
       const mode = btn.dataset.demo;
@@ -386,6 +368,7 @@ function renderTermPanel(root, ctx) {
   } else el.innerHTML = '';
   const clr = el.querySelector('#clear-term');
   if (clr) clr.onclick = () => { Object.assign(s, { condition: null, drug: null, sponsor: null, site: null, text: '', shown: PAGE }); renderTermPanel(root, ctx); renderResults(root, ctx); };
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('ct20:search-state'));
 }
 
 function tags(t) {
