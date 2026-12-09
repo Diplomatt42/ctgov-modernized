@@ -1,10 +1,10 @@
 import { searchState, persisted, persist } from '../store.js';
-import { filterTrials, sortRows } from '../engine/search.js';
+import { filterTrials, sortRows } from '../engine/search.js?v=2';
 import { searchVocabulary, resolveTerm } from '../engine/taxonomy.js';
 import { lookupPlace, cities } from '../../data/geo.js';
 import { ICD10 } from '../../data/conditions.js';
 import { SETTINGS, LINES, BIOMARKERS, STUDY_TYPES } from '../../data/vocab.js';
-import { esc, statusBadge, freshnessBadge, fmtMiles, slotsText, matchNote, conditionLabels, SPONSOR_TYPE_LABEL, STATUS_LABEL, code } from './components.js';
+import { esc, statusBadge, freshnessBadge, fmtMiles, slotsText, matchNote, conditionLabels, SPONSOR_TYPE_LABEL, STATUS_LABEL, code } from './components.js?v=2';
 
 const PHASES = ['Phase 1', 'Phase 1/2', 'Phase 2', 'Phase 3', 'Phase 4', 'N/A'];
 const PAGE = 25;
