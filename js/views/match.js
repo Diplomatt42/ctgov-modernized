@@ -52,7 +52,7 @@ function inputFor(concept, value, ctx) {
     const isWashout = concept.code === 'last_systemic_therapy';
     const d10 = daysAgo(10); const d15 = daysAgo(15);
     const nudge = isWashout
-      ? `<div class="washout-nudge"><button type="button" class="nudge-btn" data-shift-date="${value === d15 ? d10 : d15}">${value === d15 ? 'Reset to 10 days ago (blocked)' : 'Try 15 days ago (watch washout flip live →)'}</button></div>`
+      ? `<div class="washout-nudge"><button type="button" class="nudge-btn" data-shift-date="${value === d15 ? d10 : d15}">${value === d15 ? 'Reset to 10 days ago (blocked)' : 'Try 15 days ago (watch washout flip live →)'}</button><span class="nudge-feedback" role="status" aria-live="polite"></span></div>`
       : '';
     return `<div class="field field-wide"><label for="${id}">${label}</label>
       <div class="date-row"><input id="${id}" type="date" name="${concept.code}" value="${never ? '' : esc(value || '')}">
@@ -137,12 +137,31 @@ export function wireProfileForm(container, ctx, onRun, rerender, { onPreset } = 
       const targetDate = btn.dataset.shiftDate;
       const input = form.querySelector('[name="last_systemic_therapy"]');
       const neverCb = form.querySelector('[name="last_systemic_therapy__never"]');
+      const before = new Map([...container.querySelectorAll('.match-item[data-trial]')].map((el) => [el.dataset.trial, el.dataset.verdict]));
       if (neverCb) neverCb.checked = false;
       if (input) input.value = targetDate;
       const d10 = daysAgo(10); const d15 = daysAgo(15);
       btn.dataset.shiftDate = targetDate === d15 ? d10 : d15;
       btn.textContent = targetDate === d15 ? 'Reset to 10 days ago (blocked)' : 'Try 15 days ago (watch washout flip live →)';
       triggerLive();
+      const fb = btn.closest('.washout-nudge')?.querySelector('.nudge-feedback');
+      if (fb) {
+        let changed = 0;
+        if (before.size) {
+          container.querySelectorAll('.match-item[data-trial]').forEach((el) => {
+            if (before.get(el.dataset.trial) && before.get(el.dataset.trial) !== el.dataset.verdict) changed++;
+          });
+        }
+        const resultsEl = container.querySelector('#match-results');
+        const msg = changed
+          ? `${changed} ${changed === 1 ? 'trial verdict' : 'trial verdicts'} changed`
+          : 'Verdicts updated';
+        fb.innerHTML = resultsEl
+          ? `${esc(msg)} · <button type="button" class="nudge-jump">See results ↓</button>`
+          : esc(msg);
+        const jump = fb.querySelector('.nudge-jump');
+        if (jump && resultsEl) jump.onclick = () => resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     };
   });
   container.querySelector('#load-example').onclick = () => {
@@ -247,8 +266,10 @@ export function openDoctorSummaryDialog(root, ev, profile, ctx) {
     `SPONSOR CENTRAL CONTACT:`,
     ...(t.sponsor_contact ? [`- ${t.sponsor_contact.team} · Email: ${t.sponsor_contact.email} · Phone: ${t.sponsor_contact.phone}`] : ['- See trial record']),
     ``,
-    `OPEN STUDY SITES (confirmed within 30 days):`,
-    ...(openSites.length ? openSites.map((s) => `- ${s.name} (${s.city}, ${s.state}) · ${s.slots_open ?? '?'} open slots · Contact: ${s.contact_name || 'See record'} ${s.contact_phone || ''}`) : ['- See trial page for site list']),
+    `OPEN STUDY SITES (up to 3 recruiting sites):`,
+    ...(openSites.length ? openSites.map((s) => `- ${s.name} (${s.city}, ${s.state}) · ${s.slots_open ?? '?'} open slots · ${s.contact_confirmed_on ? `Confirmed ${fmtDate(s.contact_confirmed_on)}` : 'Confirmation date unrecorded'} · Contact: ${s.contact_name || 'See record'} ${s.contact_phone || ''}`) : ['- See trial page for site list']),
+    ``,
+    `Note: Fictional demo record. Final eligibility is always confirmed by the study team.`,
   ].join('\n');
 
   dlg.querySelector('#sum-content').innerHTML = `
@@ -269,7 +290,7 @@ export function openDoctorSummaryDialog(root, ev, profile, ctx) {
         <ul class="plain-list plain-yes">${met.map((r) => `<li>${esc(technicalText(r.criterion, ctx))}</li>`).join('')}</ul></div>
       <div class="sum-sec"><h3>Open sites &amp; direct contacts</h3>
         ${t.sponsor_contact ? `<p class="hint" style="margin-bottom:8px"><strong>Sponsor study contact:</strong> ${esc(t.sponsor_contact.team)} · <span class="mono-s">${esc(t.sponsor_contact.email)}</span> · <span class="mono-s">${esc(t.sponsor_contact.phone)}</span></p>` : ''}
-        ${openSites.length ? `<ul class="sum-sites">${openSites.map((s) => `<li><strong>${esc(s.name)}</strong> (${esc(s.city)}, ${esc(s.state)}) · ${slotsText(s.slots_open, s.waitlist)}<div class="hint">${esc(s.contact_name || '')} · <span class="mono-s">${esc(s.contact_phone || '')}</span> · <span class="mono-s">${esc(s.contact_email || '')}</span></div></li>`).join('')}</ul>` : '<p class="muted">See full trial record for site contacts.</p>'}
+        ${openSites.length ? `<ul class="sum-sites">${openSites.map((s) => `<li><strong>${esc(s.name)}</strong> (${esc(s.city)}, ${esc(s.state)}) · ${slotsText(s.slots_open, s.waitlist)} · <span class="hint inline">${s.contact_confirmed_on ? `Confirmed ${esc(fmtDate(s.contact_confirmed_on))}` : 'Confirmation unrecorded'}</span><div class="hint">${esc(s.contact_name || '')} · <span class="mono-s">${esc(s.contact_phone || '')}</span> · <span class="mono-s">${esc(s.contact_email || '')}</span></div></li>`).join('')}</ul>` : '<p class="muted">See full trial record for site contacts.</p>'}
       </div>
       <p class="hint">Generated from structured eligibility criteria in Completing clinicaltrials.gov Modernization (demo). Final eligibility is always confirmed by the study team.</p>
     </div>`;
@@ -318,7 +339,7 @@ export function renderMatch(root, route, ctx) {
       <div class="match-layout">
         <section aria-labelledby="pf-h" class="panel match-panel"><h2 id="pf-h" class="panel-title">Patient profile</h2>${profileFormHtml(ctx, profile, trials)}</section>
         <section aria-labelledby="mr-h" class="match-results" id="match-results"><h2 id="mr-h" class="panel-title">Results</h2>
-          <div class="empty"><p><strong>Pick a quick-start preset on the left</strong> (or enter any patient detail) to see live trial-by-trial eligibility verdicts.</p>
+          <div class="empty"><p><strong>Pick a quick-start preset</strong> (or enter any patient detail) to see live trial-by-trial eligibility verdicts.</p>
           <p class="hint">Try <strong>Import sample EHR (FHIR)</strong> to see a head-and-neck cancer patient matched across 10 trials, then click <em>Try 15 days ago</em> to watch two washout-blocked trials flip from Unlikely to Likely / Possibly eligible in real time.</p></div></section>
       </div>
       ${summaryDialogHtml()}

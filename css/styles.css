@@ -225,7 +225,7 @@ th.num, td.num { text-align: right; }
 .filters-toggle, .drawer-scrim { display: none; }
 .results-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .results-head h2 { margin: 0; font-size: var(--t-md); }
-.results-tools { display: flex; gap: 8px; align-items: center; }
+.results-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .inline-select { display: flex; align-items: center; gap: 6px; font-size: var(--t-sm); color: var(--ink-2); font-weight: 600; }
 .inline-select select { width: auto; min-height: 36px; font-size: var(--t-sm); }
 .empty { background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--r); padding: 24px; text-align: center; }
@@ -349,10 +349,13 @@ pre { margin: 0; }
 .field-wide { grid-column: 1 / -1; }
 .date-row { display: flex; align-items: center; gap: 10px; }
 .date-row input[type=date] { flex: 1; min-width: 0; }
-.washout-nudge { margin-top: 4px; }
+.washout-nudge { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .nudge-btn { all: unset; cursor: pointer; display: inline-block; font-size: var(--t-xs); font-weight: 650; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: 4px; padding: 3px 8px; }
 .nudge-btn:hover { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .nudge-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nudge-feedback { font-size: var(--t-xs); color: var(--ok); font-weight: 600; }
+.nudge-jump { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-weight: 650; }
+.nudge-jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .scope-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); font-size: var(--t-sm); }
 .scope-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .scope-btn { font: inherit; font-size: var(--t-xs); font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink-2); cursor: pointer; }
@@ -663,9 +666,9 @@ dialog::backdrop { background: var(--scrim); overflow: hidden; overscroll-behavi
   .kv dd { margin-bottom: 8px; }
   .sec-body { padding: 12px; }
   .sec > summary { padding: 12px; }
-  .results-tools { width: 100%; }
-  .results-tools .inline-select { flex: 1; }
-  .results-tools .inline-select select { flex: 1; }
+  .results-tools { width: 100%; flex-wrap: wrap; }
+  .results-tools .inline-select { flex: 1 1 160px; min-width: 0; }
+  .results-tools .inline-select select { flex: 1; min-width: 0; }
   .drug-index { columns: 1; }
   .feed li { grid-template-columns: 1fr; gap: 0; }
   .site-row { grid-template-columns: minmax(0, 1fr); }

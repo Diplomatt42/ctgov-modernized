@@ -4,7 +4,7 @@
 import { esc, statusBadge, freshnessBadge, fmtDate, slotsText, code } from './components.js';
 import { plainText, legacyParagraph } from '../engine/render.js';
 import { resolveTerm } from '../engine/taxonomy.js';
-import { criteriaTable } from './trial.js?v=5';
+import { criteriaTable } from './trial.js?v=6';
 import { openSlots } from '../engine/search.js';
 import { daysAgo } from '../../data/build.js';
 import { ctgovBaseline as B } from '../../data/ctgov-baseline.js';
@@ -36,7 +36,7 @@ function findingSection(ctx) {
   return `
   <section class="cmp-part" aria-labelledby="find-h">
     <header class="cmp-part-head"><span class="eyebrow">Part 2 · Finding studies · measured on the live registry</span>
-      <h2 id="find-h">The same patient, described seven ways</h2>
+      <h2 id="find-h">The same patient, described eight ways</h2>
       <p>A patient has cancer of the oral tongue. Here is how many open studies ClinicalTrials.gov returns for each common way of saying so, searched in its <em>Condition/disease</em> field and limited to recruiting and not-yet-recruiting studies.</p></header>
     <div class="panel">
       <div class="table-wrap"><table class="bars-table">
@@ -48,8 +48,8 @@ function findingSection(ctx) {
       </table></div>
       <div class="finding-grid">
         <div class="finding"><span class="finding-n">${n(B.tongue_vs_mouth.both)}</span><p>studies appear in both the “tongue cancer” (${n(tongue)}) and “mouth cancer” (${n(mouth)}) results. Two doctors using those words see almost entirely different lists.</p></div>
-        <div class="finding"><span class="finding-n">${n(B.hnscc_missed_by_tongue.missed)} <span class="of">of ${n(B.hnscc_missed_by_tongue.of)}</span></span><p>open head and neck squamous cell carcinoma studies are missing from a “tongue cancer” search, because a search does not climb the condition hierarchy.</p></div>
-        <div class="finding"><span class="finding-n">${n(B.solid_missed_by_tongue.missed)} <span class="of">of ${n(solid)}</span></span><p>open “advanced solid tumor” studies, which include basket trials, are missing from the same search.</p></div>
+        <div class="finding"><span class="finding-n">${n(B.hnscc_missed_by_tongue.missed)} <span class="of">of ${n(B.hnscc_missed_by_tongue.of)}</span></span><p>broader open head and neck squamous cell carcinoma studies do not appear in a “tongue cancer” search.</p></div>
+        <div class="finding"><span class="finding-n">${n(B.solid_missed_by_tongue.missed)} <span class="of">of ${n(solid)}</span></span><p>open “advanced solid tumor” studies do not appear in the same search.</p></div>
       </div>
       <p class="hint">Not every broader study will accept a tongue-cancer patient. That is the point of structured criteria: this demo includes broader trials, labels them “Broader trial”, and lets the eligibility rules decide, instead of hiding them because of wording.</p>
     </div>
@@ -81,7 +81,7 @@ function findingSection(ctx) {
         <div><p>Site names are typed as free text in every record. In ${n(B.v2.facility_spellings.open_studies)} open studies that list ${esc(B.v2.facility_spellings.institution)} in ${esc(B.v2.facility_spellings.city)}, its name is written ${n(B.v2.facility_spellings.distinct_spellings)} different ways. The most common:</p>
           <div class="table-wrap"><table><thead><tr><th scope="col">Facility name as entered</th><th scope="col" class="num">Open studies</th></tr></thead>
           <tbody>${B.v2.facility_spellings.top.slice(0, 6).map(([name, c]) => `<tr><td>${esc(name)}</td><td class="num">${n(c)}</td></tr>`).join('')}</tbody></table></div></div>
-        <div><div class="finding"><span class="finding-n">${pct(B.v2.recruiting_sample.recruiting_sites_without_contact, B.v2.recruiting_sample.recruiting_sites)}</span><p>of recruiting sites list no contact of their own (${n(B.v2.recruiting_sample.recruiting_sites_without_contact)} of ${n(B.v2.recruiting_sample.recruiting_sites)} sites in ${n(B.v2.recruiting_sample.studies)} sampled Recruiting studies). ${n(B.v2.recruiting_sample.no_site_level_contact)} of those studies list no site-level contact at all.</p></div>
+        <div><div class="finding"><span class="finding-n">${pct(B.v2.recruiting_sample.recruiting_sites_without_contact, B.v2.recruiting_sample.recruiting_sites)}</span><p>of recruiting sites list no local site contact (${n(B.v2.recruiting_sample.recruiting_sites_without_contact)} of ${n(B.v2.recruiting_sample.recruiting_sites)} sites in ${n(B.v2.recruiting_sample.studies)} sampled Recruiting studies, relying on a central study number instead). ${n(B.v2.recruiting_sample.no_site_level_contact)} of those studies list no site-level contact at all.</p></div>
           <p class="hint">Here, a site is picked from a registry and carries one ID, so <a href="#site--SITE-0001">every trial at a site</a> is in one list, and each open site must name a contact with a phone or email. The registry already does one thing right here: none of the sampled Recruiting studies lacked a recruiting site.</p></div>
       </div>
     </div>
@@ -172,8 +172,8 @@ function scorecardRows() {
   const f = B.freshness; const v = B.v2; const rs = v.recruiting_sample; const fs = v.facility_spellings;
   return [
     { tier: 'Is this trial open, here, and whom do I call?', rows: [
-      ['1.2', 'NLM · Rule', 'Regular re-confirmation, with a public “unverified” flag', 'partial', `A “Last Verified” month is shown, but ${pct(f.verified_over_12_months, f.recruiting)} of Recruiting records have not been updated for over a year with no notification to patients looking at that trial`, 'Sponsors confirm open trials every 30 days; missed cycles show as overdue, then unverified', '#trial--DEMO-00439', 'An unverified record'],
-      ['1.3', 'Rule', 'Working site contacts plus a study-specific sponsor contact', 'partial', `${pct(rs.recruiting_sites_without_contact, rs.recruiting_sites)} of recruiting sites list no site contact (${n(rs.recruiting_sites_without_contact)} of ${n(rs.recruiting_sites)} sampled)`, 'A named site contact (phone or email) for every open site, plus a study-specific sponsor email & inquiry line', '#trial--DEMO-00412', 'Sites and contacts'],
+      ['1.2', 'NLM · Rule', 'Regular re-confirmation, with a public “unverified” flag', 'partial', `A “Last Verified” month is shown, but ${pct(f.verified_over_12_months, f.recruiting)} of Recruiting records have not had their recruiting status re-verified in over a year, with no notification to patients`, 'Sponsors confirm open trials every 30 days; missed cycles show as overdue, then unverified', '#trial--DEMO-00439', 'An unverified record'],
+      ['1.3', 'Rule', 'Working site contacts plus a study-specific sponsor contact', 'partial', `${pct(rs.recruiting_sites_without_contact, rs.recruiting_sites)} of recruiting sites list no local site contact, relying on a central study number (${n(rs.recruiting_sites_without_contact)} of ${n(rs.recruiting_sites)} sampled)`, 'A named site contact (phone or email) for every open site, plus a study-specific sponsor email & inquiry line', '#trial--DEMO-00412', 'Sites and contacts'],
       ['1.4', 'NLM', 'Contact checks and “report a problem”', 'no', 'Not offered', 'Automated bounce and no-answer checks; a report button on every record and site', '#trial--DEMO-01012', 'A failed contact check'],
       ['1.5', 'Rule', 'Open slots and waitlist per site', 'no', 'Not collected; “Recruiting” says nothing about capacity', 'Slot count and waitlist per site; search can require open slots', '#search', 'Has open slots filter'],
       ['1.6', 'NLM · Rule', 'One ID per site and per investigator', 'no', `Site names are free text: one cancer center appears under ${n(fs.distinct_spellings)} spellings in ${n(fs.open_studies)} open studies`, 'Persistent site and investigator IDs; every spelling resolves to one page', '#site--SITE-0001', 'A site page'],
@@ -183,7 +183,7 @@ function scorecardRows() {
       ['2.1', 'NLM · Rule', 'Structured eligibility criteria', 'no', `Free text; median ${n(B.record_sample.criteria_chars_median)} characters. Only age, sex and healthy volunteers are structured`, 'Every criterion is a coded row, with the protocol wording kept beside it', '#trial--DEMO-00412--clinician', 'Criteria table'],
       ['2.1', 'NLM', 'Check a patient against the criteria', 'no', 'Not possible from free text', 'Met, not met or unknown for each rule; the profile exports as JSON', '#match', 'Match tool'],
       ['2.2', 'Rule', 'Complete criteria', 'no', 'No way to tell a summary from the full list', 'Sponsor attests the list is the full protocol list; gaps are flagged', '#trial--DEMO-00450--clinician', 'A flagged record'],
-      ['2.3', 'NLM · Rule', 'Coded conditions with hierarchy', 'partial', `Some synonyms expand, but “tongue cancer” misses ${n(B.hnscc_missed_by_tongue.missed)} of ${n(B.hnscc_missed_by_tongue.of)} head and neck SCC studies and all basket trials`, 'One code per condition; broader trials are included and labeled', '#search--condition--TONGUE-CA', 'Tongue cancer search'],
+      ['2.3', 'NLM · Rule', 'Coded conditions with hierarchy', 'partial', `Some synonyms expand, but “tongue cancer” does not return ${n(B.hnscc_missed_by_tongue.missed)} of ${n(B.hnscc_missed_by_tongue.of)} broader head and neck SCC studies or “advanced solid tumor” trials`, 'One code per condition; broader trials are included and labeled', '#search--condition--TONGUE-CA', 'Tongue cancer search'],
       ['2.3', 'NLM · Rule', 'Stage, biomarker and line of therapy', 'no', 'Appear only in titles and free-text criteria', 'Coded with the condition and offered as search filters', '#search', 'Disease details filter'],
       ['2.4', 'NLM · Rule', 'Coded drugs, including code names', 'partial', 'Works for pembrolizumab; not for nivolumab’s development codes', 'One entry per drug; every code and name resolves to it', '#drug--XR-158', 'A drug page'],
       ['2.5', 'NLM', 'Common criteria library', 'no', 'None; each sponsor writes its own wording', 'A shared, versioned library that sponsors pick from', '#library', 'Criteria library'],
@@ -233,10 +233,10 @@ function scorecard() {
 function execSummary() {
   const f = B.freshness; const rs = B.v2.recruiting_sample; const fs = B.v2.facility_spellings;
   return `<section class="exec-strip" aria-label="Headline gaps measured on ClinicalTrials.gov">
-    <div class="exec-card"><span class="exec-n">${n(B.hnscc_missed_by_tongue.missed)} <span class="of">of ${n(B.hnscc_missed_by_tongue.of)}</span></span><p>open HNSCC studies missed when searching “tongue cancer” on ClinicalTrials.gov</p></div>
-    <div class="exec-card"><span class="exec-n">${pct(f.verified_over_12_months, f.recruiting)}</span><p>of “Recruiting” studies (${n(f.verified_over_12_months)}) have not been updated for over a year with no notification to patients looking at that trial</p></div>
+    <div class="exec-card"><span class="exec-n">${n(B.hnscc_missed_by_tongue.missed)} <span class="of">of ${n(B.hnscc_missed_by_tongue.of)}</span></span><p>broader open HNSCC studies do not appear when searching “tongue cancer” on ClinicalTrials.gov</p></div>
+    <div class="exec-card"><span class="exec-n">${pct(f.verified_over_12_months, f.recruiting)}</span><p>of “Recruiting” studies (${n(f.verified_over_12_months)}) have not had their recruiting status re-verified in over a year, with no patient warning</p></div>
     <div class="exec-card"><span class="exec-n">${n(fs.distinct_spellings)}</span><p>different free-text spellings used for a single major cancer center across ${n(fs.open_studies)} studies</p></div>
-    <div class="exec-card"><span class="exec-n">${pct(rs.recruiting_sites_without_contact, rs.recruiting_sites)}</span><p>of recruiting sites list no site-level contact at all (${n(rs.recruiting_sites_without_contact)} of ${n(rs.recruiting_sites)} sampled)</p></div>
+    <div class="exec-card"><span class="exec-n">${pct(rs.recruiting_sites_without_contact, rs.recruiting_sites)}</span><p>of recruiting sites list no local site contact, relying on a central study number (${n(rs.recruiting_sites_without_contact)} of ${n(rs.recruiting_sites)} sampled)</p></div>
   </section>`;
 }
 

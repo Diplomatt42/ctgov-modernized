@@ -34,7 +34,7 @@ export function renderCompliance(root, route, ctx) {
       ${tile(T.overdue, 'confirmations overdue', T.overdue ? 'tile-warn' : '')}
       ${tile(T.unverified, `unverified records (over ${UNVERIFIED_DAYS} days)`, T.unverified ? 'tile-bad' : '')}
       ${tile(T.contacts, 'open-site contacts that failed a check', T.contacts ? 'tile-bad' : '')}
-      ${tile(T.late_registration, `registered more than ${REGISTRATION_GRACE_DAYS} days late`, T.late_registration ? 'tile-warn' : '')}
+      ${tile(T.late_registration, `registered >${REGISTRATION_GRACE_DAYS} days after enrollment`, T.late_registration ? 'tile-warn' : '')}
       ${tile(`${T.results_overdue} of ${T.results_due}`, 'finished trials with results overdue', T.results_overdue ? 'tile-bad' : '')}
     </div>
     <div class="table-wrap"><table class="comp-table" id="comp-table"><caption class="sr-only">Compliance by sponsor. Column headers sort the table.</caption></table></div>

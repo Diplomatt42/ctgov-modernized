@@ -9,16 +9,16 @@ import { buildTaxonomy } from './engine/taxonomy.js';
 import { startRouter, toPlainHash } from './router.js';
 import { persisted } from './store.js';
 import { renderSearch } from './views/search.js?v=3';
-import { renderTrial } from './views/trial.js?v=5';
-import { renderMatch } from './views/match.js?v=5';
+import { renderTrial } from './views/trial.js?v=6';
+import { renderMatch } from './views/match.js?v=6';
 import { renderDrug } from './views/drug.js?v=2';
-import { renderRegister } from './views/register.js?v=5';
-import { renderCompare } from './views/compare.js?v=5';
+import { renderRegister } from './views/register.js?v=6';
+import { renderCompare } from './views/compare.js?v=6';
 import { renderApi } from './views/api.js?v=5';
 import { renderSaved } from './views/saved.js?v=2';
 import { renderSite, renderInvestigator } from './views/site.js?v=2';
 import { renderLibrary } from './views/library.js?v=4';
-import { renderCompliance } from './views/compliance.js?v=2';
+import { renderCompliance } from './views/compliance.js?v=3';
 
 const ctx = {
   conditions, conditionByCode, drugs, drugById, concepts: conceptByCode, conceptsList: concepts,

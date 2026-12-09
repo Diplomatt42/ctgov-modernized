@@ -222,8 +222,8 @@ export function renderRegister(root, route, ctx) {
     if (k === 'contact') x.contact = e.target.checked; else if (k === 'slots') x.slots = e.target.value === '' ? null : Number(e.target.value); else x[k] = e.target.value;
     state.submitted = false; drawChecks();
   });
-  $('#site-rows').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; state.record.sites.splice(+b.dataset.rm, 1); drawSites(); drawChecks(); });
-  $('#add-site').onclick = () => { state.record.sites.push({ site_id: ctx.sites[state.record.sites.length % ctx.sites.length].id, status: 'recruiting', slots: null, contact: false }); drawSites(); drawChecks(); };
+  $('#site-rows').addEventListener('click', (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; state.record.sites.splice(+b.dataset.rm, 1); state.submitted = false; drawSites(); drawChecks(); });
+  $('#add-site').onclick = () => { state.record.sites.push({ site_id: ctx.sites[state.record.sites.length % ctx.sites.length].id, status: 'recruiting', slots: null, contact: false }); state.submitted = false; drawSites(); drawChecks(); };
   recForm.addEventListener('input', () => {
     const fd = new FormData(recForm);
     Object.assign(state.record, { status: fd.get('status'), condition: fd.get('condition').trim(), summary: fd.get('summary'), weeks: fd.get('weeks'), visits: fd.get('visits'), complete: fd.has('complete') });
@@ -260,7 +260,7 @@ export function renderRegister(root, route, ctx) {
     $('#out-plain').innerHTML = cs.length ? cs.map((c) => `<li>${esc(plainText(c, ctx))}</li>`).join('') : '<li class="muted">Plain-language sentences appear here.</li>';
     $('#out-legacy').textContent = cs.length ? legacyParagraph(cs, ctx) : '—';
     $('#out-rules').textContent = cs.length ? cs.map(ruleText).join('\n') : '—';
-    root.querySelectorAll('#out-table [data-del]').forEach((b) => { b.onclick = () => { state.criteria.splice(+b.dataset.del, 1); draw(); }; });
+    root.querySelectorAll('#out-table [data-del]').forEach((b) => { b.onclick = () => { state.criteria.splice(+b.dataset.del, 1); state.submitted = false; draw(); }; });
     $('#legacy-compare').innerHTML = state.legacy ? `<div class="panel legacy-panel"><h3 class="panel-title">Legacy example: what a sponsor types today</h3>
       <div class="render-pair"><div><h4 class="col-h">Free text as registered</h4><p class="legacy legacy-messy">${esc(LEGACY_TEXT)}</p>
         <p class="hint">Abbreviations (“pts”, “dz”, “w/in”), mixed units (“100,000/mcL” vs “×10⁹/L”), escape hatches (“per PI discretion”) and an “OR” that no computer can resolve.</p></div>
@@ -309,7 +309,16 @@ export function renderRegister(root, route, ctx) {
     draw();
     $('#f-concept').focus();
   });
-  $('#load-legacy').onclick = () => { state.criteria = legacyExample().map((c) => ({ ...c, category: ctx.concepts[c.concept].category })); state.legacy = true; draw(); };
-  $('#clear-crit').onclick = () => { state.criteria = []; state.legacy = false; draw(); };
+  $('#load-legacy').onclick = () => {
+    state.criteria = legacyExample().map((c) => ({ ...c, category: ctx.concepts[c.concept].category }));
+    state.legacy = true; state.imported = false; state.submitted = false;
+    $('#import-note').textContent = `Loaded legacy free-text example (${state.criteria.length} structured criteria).`;
+    draw();
+  };
+  $('#clear-crit').onclick = () => {
+    state.criteria = []; state.legacy = false; state.imported = false; state.submitted = false;
+    $('#import-note').textContent = '';
+    draw();
+  };
   syncRecForm(); drawSites(); draw();
 }
