@@ -29,7 +29,8 @@ export function openSlots(trial) {
 
 /**
  * query: { condition, includeBroader, drug, text, includeClosed, statuses[], phases[], place{lat,lng},
- *          radius, ageMin, ageMax, sex, healthy, sponsorTypes[], confirmedOnly, hasSlots, waitlistOk,
+ *          radius, age, ageMin, ageMax, sex, healthy, sponsorTypes[], confirmedOnly, hasSlots, waitlistOk,
+ *          remoteScreening, localLabs, travelSupport,
  *          studyTypes[], settings[], lines[], biomarkers[], sponsor, site }
  */
 export function filterTrials(trials, query, ctx) {
@@ -57,7 +58,10 @@ export function filterTrials(trials, query, ctx) {
     if (q.sponsorTypes && q.sponsorTypes.length && !q.sponsorTypes.includes(t.sponsor_type)) continue;
     if (q.healthy && !t.accepts_healthy_volunteers) continue;
     if (q.sex && q.sex !== 'all') { const s = trialSex(t); if (s !== 'all' && s !== q.sex) continue; }
-    if (q.ageMin != null || q.ageMax != null) {
+    if (q.age != null) {
+      const b = ageBounds(t);
+      if (q.age < b.min || q.age > b.max) continue;
+    } else if (q.ageMin != null || q.ageMax != null) {
       const b = ageBounds(t);
       const lo = q.ageMin ?? 0; const hi = q.ageMax ?? 120;
       if (b.max < lo || b.min > hi) continue;
@@ -75,6 +79,7 @@ export function filterTrials(trials, query, ctx) {
     if (q.hasSlots && !(slots > 0) && !(q.waitlistOk && waitlist)) continue;
     if (q.remoteScreening && !(t.access && t.access.remote_screening)) continue;
     if (q.localLabs && !(t.access && t.access.local_labs)) continue;
+    if (q.travelSupport && !(t.access && t.access.travel_support)) continue;
     const nearest = q.place ? nearestSite(t.sites, q.place) : null;
     if (q.place && q.radius && (!nearest || nearest.distance > q.radius)) continue;
     rows.push({ trial: t, conditionMatch, nearest, slots, waitlist, fresh });

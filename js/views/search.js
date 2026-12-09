@@ -8,8 +8,8 @@ import { esc, statusBadge, freshnessBadge, fmtMiles, slotsText, matchNote, condi
 
 const PHASES = ['Phase 1', 'Phase 1/2', 'Phase 2', 'Phase 3', 'Phase 4', 'N/A'];
 const PAGE = 25;
-const FACET_DEFAULTS = { includeClosed: false, hasSlots: false, waitlistOk: false, confirmedOnly: false, remoteScreening: false, localLabs: false, healthy: false, phases: [], sponsorTypes: [], sex: 'all',
-  ageMin: null, ageMax: null, placeText: '', place: null, radius: null, studyTypes: [], settings: [], lines: [], biomarkers: [] };
+const FACET_DEFAULTS = { includeClosed: false, hasSlots: false, confirmedOnly: false, remoteScreening: false, localLabs: false, travelSupport: false, healthy: false, phases: [], sponsorTypes: [], sex: 'all',
+  age: null, ageMin: null, ageMax: null, placeText: '', place: null, radius: null, studyTypes: [], settings: [], lines: [], biomarkers: [] };
 
 export function currentRows(ctx) {
   const s = searchState;
@@ -65,7 +65,13 @@ export function renderSearch(root, route, ctx) {
     <div class="search-layout">
       <button class="btn filters-toggle" id="filters-open" aria-controls="facets" aria-expanded="false">Filters <span id="filter-count" class="count-pill"></span></button>
       <aside class="facets" id="facets" aria-label="Filters">
-        <div class="facets-head"><h2>Filters</h2><button class="btn btn-ghost" id="filters-close" type="button">Done</button></div>
+        <div class="facets-head">
+          <h2>Filters</h2>
+          <div class="facets-head-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="reset-facets" hidden>Reset</button>
+            <button class="btn btn-ghost btn-sm facets-close" id="filters-close" type="button">Done</button>
+          </div>
+        </div>
         ${facetsHtml(ctx)}
       </aside>
       <div class="drawer-scrim" id="scrim" hidden></div>
@@ -117,32 +123,31 @@ function wireDemoScenarios(root, ctx) {
   });
 }
 
+function sectionCounts(s = searchState) {
+  return {
+    settings: s.settings.length,
+    lines: s.lines.length,
+    biomarkers: s.biomarkers.length,
+    participant: (s.age != null || s.ageMin != null || s.ageMax != null ? 1 : 0) + (s.sex !== 'all' ? 1 : 0) + (s.healthy ? 1 : 0),
+    studyDesign: s.phases.length + s.studyTypes.length,
+    sponsorType: s.sponsorTypes.length,
+  };
+}
+
 function facetsHtml(ctx) {
   const s = searchState;
+  const c = sectionCounts(s);
+  const cnt = (n) => (n ? String(n) : '');
   const cb = (name, value, label, checked) => `<label class="check"><input type="checkbox" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''}> <span>${esc(label)}</span></label>`;
   const usedBio = Object.keys(BIOMARKERS).filter((b) => ctx.trials.some((t) => t.biomarkers.includes(b)));
   const usedSet = Object.keys(SETTINGS).filter((k) => k !== 'any' && ctx.trials.some((t) => t.setting === k));
   const usedLine = Object.keys(LINES).filter((k) => k !== 'any' && ctx.trials.some((t) => t.line_of_therapy === k));
   return `
   <form id="facet-form" class="facet-form">
-    <fieldset><legend>Recruitment status</legend>
-      <p class="hint">Showing recruiting and not-yet-recruiting trials.</p>
-      ${cb('includeClosed', '1', 'Include closed, completed and paused trials', s.includeClosed)}
-    </fieldset>
-    <fieldset><legend>Availability</legend>
-      ${cb('hasSlots', '1', 'Has open slots', s.hasSlots)}
-      ${cb('waitlistOk', '1', 'Count sites with an open waitlist', s.waitlistOk)}
-      ${cb('confirmedOnly', '1', 'Confirmed by sponsor in last 30 days', s.confirmedOnly)}
-    </fieldset>
-    <fieldset><legend>Remote &amp; travel access</legend>
-      <p class="hint">Structured telehealth and decentralization options.</p>
-      ${cb('remoteScreening', '1', 'Remote telehealth screening', s.remoteScreening)}
-      ${cb('localLabs', '1', 'Local labs / decentralized visits', s.localLabs)}
-    </fieldset>
-    <fieldset><legend>Distance</legend>
+    <fieldset><legend>Location</legend>
       <label class="field"><span>From city or ZIP</span>
         <input name="placeText" list="place-list" value="${esc(s.placeText)}" placeholder="e.g. Omaha or 68102" inputmode="search"></label>
-      <datalist id="place-list">${Object.values(cities).map((c) => `<option value="${esc(c.city)}, ${c.state}">`).join('')}</datalist>
+      <datalist id="place-list">${Object.values(cities).map((ci) => `<option value="${esc(ci.city)}, ${ci.state}">`).join('')}</datalist>
       <label class="field"><span>Within</span>
         <select name="radius">
           ${[['', 'Any distance'], ['50', '50 miles'], ['100', '100 miles'], ['250', '250 miles'], ['500', '500 miles'], ['1000', '1,000 miles']]
@@ -150,38 +155,54 @@ function facetsHtml(ctx) {
         </select></label>
       <p class="hint" id="place-hint"></p>
     </fieldset>
+    <fieldset><legend>Availability &amp; freshness</legend>
+      ${cb('confirmedOnly', '1', 'Confirmed within 30 days', s.confirmedOnly)}
+      ${cb('hasSlots', '1', 'Has open slots now', s.hasSlots)}
+      ${cb('includeClosed', '1', 'Include closed & paused trials', s.includeClosed)}
+    </fieldset>
+    <fieldset><legend>Remote &amp; travel access</legend>
+      ${cb('remoteScreening', '1', 'Telehealth screening', s.remoteScreening)}
+      ${cb('localLabs', '1', 'Local labs / decentralized visits', s.localLabs)}
+      ${cb('travelSupport', '1', 'Travel & lodging support', s.travelSupport)}
+    </fieldset>
     <fieldset><legend>Disease details</legend>
-      <p class="hint">Coded with the condition at entry: stage, line of therapy and biomarker.</p>
-      <details class="facet-more" ${s.settings.length ? 'open' : ''}><summary>Stage or setting</summary>${usedSet.map((k) => cb('setting', k, SETTINGS[k], s.settings.includes(k))).join('')}</details>
-      <details class="facet-more" ${s.lines.length ? 'open' : ''}><summary>Line of therapy</summary>${usedLine.map((k) => cb('line', k, LINES[k], s.lines.includes(k))).join('')}</details>
-      <details class="facet-more" ${s.biomarkers.length ? 'open' : ''}><summary>Biomarker</summary>${usedBio.map((k) => cb('biomarker', k, BIOMARKERS[k].label, s.biomarkers.includes(k))).join('')}</details>
+      <p class="hint">Coded with condition at entry.</p>
+      <details class="facet-more" ${c.settings ? 'open' : ''}><summary><span>Stage / severity</span><span class="facet-count" data-count="settings">${cnt(c.settings)}</span></summary>${usedSet.map((k) => cb('setting', k, SETTINGS[k], s.settings.includes(k))).join('')}</details>
+      <details class="facet-more" ${c.lines ? 'open' : ''}><summary><span>Line of therapy</span><span class="facet-count" data-count="lines">${cnt(c.lines)}</span></summary>${usedLine.map((k) => cb('line', k, LINES[k], s.lines.includes(k))).join('')}</details>
+      <details class="facet-more" ${c.biomarkers ? 'open' : ''}><summary><span>Biomarker</span><span class="facet-count" data-count="biomarkers">${cnt(c.biomarkers)}</span></summary>${usedBio.map((k) => cb('biomarker', k, BIOMARKERS[k].label, s.biomarkers.includes(k))).join('')}</details>
     </fieldset>
-    <fieldset><legend>Study type</legend>
-      ${Object.entries(STUDY_TYPES).map(([k, l]) => cb('studyType', k, l, s.studyTypes.includes(k))).join('')}
-    </fieldset>
-    <fieldset><legend>Phase</legend>
-      <div class="check-grid">${PHASES.map((p) => cb('phase', p, p, s.phases.includes(p))).join('')}</div>
-    </fieldset>
-    <fieldset><legend>Participant</legend>
-      <div class="field-row">
-        <label class="field"><span>Age from</span><input name="ageMin" type="number" min="0" max="120" inputmode="numeric" value="${s.ageMin ?? ''}"></label>
-        <label class="field"><span>to</span><input name="ageMax" type="number" min="0" max="120" inputmode="numeric" value="${s.ageMax ?? ''}"></label>
+    <details class="facet-sec" ${c.participant ? 'open' : ''}>
+      <summary><span>Participant</span><span class="facet-count" data-count="participant">${cnt(c.participant)}</span></summary>
+      <div class="facet-sec-body">
+        <label class="field"><span>Patient age <span class="unit">(years)</span></span>
+          <input name="age" type="number" min="0" max="120" inputmode="numeric" placeholder="e.g. 64" value="${s.age ?? ''}"></label>
+        <label class="field"><span>Sex</span>
+          <select name="sex">${[['all', 'Any'], ['female', 'Female'], ['male', 'Male']].map(([v, l]) => `<option value="${v}" ${s.sex === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        ${cb('healthy', '1', 'Accepts healthy volunteers', s.healthy)}
       </div>
-      <label class="field"><span>Sex</span>
-        <select name="sex">${[['all', 'Any'], ['female', 'Female'], ['male', 'Male']].map(([v, l]) => `<option value="${v}" ${s.sex === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      ${cb('healthy', '1', 'Accepts healthy volunteers', s.healthy)}
-    </fieldset>
-    <fieldset><legend>Sponsor type</legend>
-      ${Object.entries(SPONSOR_TYPE_LABEL).map(([v, l]) => cb('sponsorType', v, l, s.sponsorTypes.includes(v))).join('')}
-    </fieldset>
-    <button type="button" class="btn btn-ghost" id="reset-facets">Reset filters</button>
+    </details>
+    <details class="facet-sec" ${c.studyDesign ? 'open' : ''}>
+      <summary><span>Study type &amp; phase</span><span class="facet-count" data-count="studyDesign">${cnt(c.studyDesign)}</span></summary>
+      <div class="facet-sec-body">
+        <div class="facet-subhead">Phase</div>
+        <div class="check-grid">${PHASES.map((p) => cb('phase', p, p, s.phases.includes(p))).join('')}</div>
+        <div class="facet-subhead">Study type</div>
+        ${Object.entries(STUDY_TYPES).map(([k, l]) => cb('studyType', k, l, s.studyTypes.includes(k))).join('')}
+      </div>
+    </details>
+    <details class="facet-sec" ${c.sponsorType ? 'open' : ''}>
+      <summary><span>Sponsor type</span><span class="facet-count" data-count="sponsorType">${cnt(c.sponsorType)}</span></summary>
+      <div class="facet-sec-body">
+        ${Object.entries(SPONSOR_TYPE_LABEL).map(([v, l]) => cb('sponsorType', v, l, s.sponsorTypes.includes(v))).join('')}
+      </div>
+    </details>
   </form>`;
 }
 
 function readFacets(form) {
   const s = searchState;
   const fd = new FormData(form);
-  for (const k of ['includeClosed', 'hasSlots', 'waitlistOk', 'confirmedOnly', 'remoteScreening', 'localLabs', 'healthy']) s[k] = fd.has(k);
+  for (const k of ['includeClosed', 'hasSlots', 'confirmedOnly', 'remoteScreening', 'localLabs', 'travelSupport', 'healthy']) s[k] = fd.has(k);
   s.phases = fd.getAll('phase');
   s.sponsorTypes = fd.getAll('sponsorType');
   s.studyTypes = fd.getAll('studyType');
@@ -189,8 +210,13 @@ function readFacets(form) {
   s.lines = fd.getAll('line');
   s.biomarkers = fd.getAll('biomarker');
   s.sex = fd.get('sex') || 'all';
-  const num = (v) => (v === '' || v == null ? null : Number(v));
-  s.ageMin = num(fd.get('ageMin')); s.ageMax = num(fd.get('ageMax'));
+  const num = (v) => {
+    if (v === '' || v == null) return null;
+    const n = Number(v);
+    return Number.isNaN(n) ? null : n;
+  };
+  s.age = num(fd.get('age'));
+  s.ageMin = null; s.ageMax = null;
   s.placeText = fd.get('placeText') || '';
   s.place = lookupPlace(s.placeText);
   s.radius = num(fd.get('radius'));
@@ -199,22 +225,23 @@ function readFacets(form) {
 
 function activeFilterCount() {
   const s = searchState;
-  return [s.includeClosed, s.hasSlots, s.confirmedOnly, s.remoteScreening, s.localLabs, s.healthy, s.phases.length, s.sponsorTypes.length, s.studyTypes.length, s.settings.length, s.lines.length,
-    s.biomarkers.length, s.sex !== 'all', s.ageMin != null || s.ageMax != null, !!s.place].filter(Boolean).length;
+  return [s.includeClosed, s.hasSlots, s.confirmedOnly, s.remoteScreening, s.localLabs, s.travelSupport, s.healthy, s.phases.length, s.sponsorTypes.length, s.studyTypes.length, s.settings.length, s.lines.length,
+    s.biomarkers.length, s.sex !== 'all', s.age != null || s.ageMin != null || s.ageMax != null, !!s.place].filter(Boolean).length;
 }
 
 function wireFacets(root, ctx) {
   const form = root.querySelector('#facet-form');
   const update = () => { readFacets(form); renderResults(root, ctx); };
   form.addEventListener('change', update);
-  form.addEventListener('input', (e) => { if (['placeText', 'ageMin', 'ageMax'].includes(e.target.name)) update(); });
+  form.addEventListener('input', (e) => { if (['placeText', 'age'].includes(e.target.name)) update(); });
   form.addEventListener('submit', (e) => e.preventDefault());
-  root.querySelector('#reset-facets').addEventListener('click', () => {
+  const resetFacetsBtn = root.querySelector('#reset-facets');
+  if (resetFacetsBtn) resetFacetsBtn.onclick = () => {
     Object.assign(searchState, structuredClone(FACET_DEFAULTS), { shown: PAGE });
-    form.outerHTML = facetsHtml(ctx).trim();
-    wireFacets(root, ctx);
+    const f = root.querySelector('#facet-form');
+    if (f) { f.outerHTML = facetsHtml(ctx).trim(); wireFacets(root, ctx); }
     renderResults(root, ctx);
-  });
+  };
   root.querySelector('#sort').onchange = (e) => { searchState.sort = e.target.value; searchState.dir = 1; renderResults(root, ctx); };
   const facets = root.querySelector('#facets');
   const openBtn = root.querySelector('#filters-open');
@@ -222,7 +249,7 @@ function wireFacets(root, ctx) {
   const setOpen = (open) => {
     facets.classList.toggle('open', open); scrim.hidden = !open; openBtn.setAttribute('aria-expanded', String(open));
     document.body.classList.toggle('no-scroll', open);
-    if (open) facets.querySelector('input,select,button')?.focus(); else openBtn.focus();
+    if (open) facets.querySelector('input:not([hidden]),select:not([hidden]),button:not([hidden])')?.focus(); else openBtn.focus();
   };
   openBtn.onclick = () => setOpen(true);
   root.querySelector('#filters-close').onclick = () => setOpen(false);
@@ -266,6 +293,8 @@ export function describeSearch(ctx, s = searchState) {
   if (s.confirmedOnly) parts.push('confirmed ≤30 days');
   if (s.remoteScreening) parts.push('telehealth screening');
   if (s.localLabs) parts.push('local labs');
+  if (s.travelSupport) parts.push('travel support');
+  if (s.age != null) parts.push(`age ${s.age}`);
   return parts.join(' · ') || 'All recruiting trials';
 }
 
@@ -362,9 +391,10 @@ function renderTermPanel(root, ctx) {
 function tags(t) {
   const out = [];
   if (t.study_type !== 'interventional') out.push(`<span class="tag tag-type">${esc(STUDY_TYPES[t.study_type])}</span>`);
-  for (const b of t.biomarkers) out.push(`<span class="tag">${esc(BIOMARKERS[b].label)}</span>`);
+  for (const b of t.biomarkers) out.push(`<span class="tag tag-bio">${esc(BIOMARKERS[b].label)}</span>`);
   if (t.access && t.access.remote_screening) out.push('<span class="tag tag-access" title="Offers remote telehealth pre-screening">Telehealth screening</span>');
   if (t.access && t.access.local_labs) out.push('<span class="tag tag-access" title="Routine labs or monitoring allowed locally">Local labs</span>');
+  if (t.access && t.access.travel_support) out.push('<span class="tag tag-travel" title="Travel or lodging support available">Travel support</span>');
   return out.length ? `<div class="tags">${out.join('')}</div>` : '';
 }
 
@@ -384,6 +414,13 @@ function renderResults(root, ctx) {
   }
   const fc = activeFilterCount();
   root.querySelector('#filter-count').textContent = fc ? fc : '';
+  const resetFacetsBtn = root.querySelector('#reset-facets');
+  if (resetFacetsBtn) resetFacetsBtn.hidden = fc === 0;
+  const counts = sectionCounts(s);
+  root.querySelectorAll('#facet-form [data-count]').forEach((badge) => {
+    const n = counts[badge.dataset.count] || 0;
+    badge.textContent = n ? String(n) : '';
+  });
   const resetBtn = root.querySelector('#reset-search');
   if (resetBtn) {
     const dirty = Boolean(fc || s.condition || s.drug || s.sponsor || s.site || s.text || s.sort !== 'relevance' || s.dir !== 1 || !s.includeBroader);

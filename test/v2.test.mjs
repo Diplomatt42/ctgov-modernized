@@ -116,10 +116,14 @@ test('search facets: biomarker, setting, study type, sponsor, site, waitlist', (
   assert.deepEqual(ids({ hasSlots: true }), ['T1']);
   assert.deepEqual(ids({ hasSlots: true, waitlistOk: true }), ['T1', 'T2']);
   assert.deepEqual(ids({ lines: ['first_line'] }), ['T2']);
-  base.access = { remote_screening: true, local_labs: false };
-  other.access = { remote_screening: false, local_labs: true };
+  base.access = { remote_screening: true, local_labs: false, travel_support: true };
+  other.access = { remote_screening: false, local_labs: true, travel_support: false };
   assert.deepEqual(ids({ remoteScreening: true }), ['T1']);
   assert.deepEqual(ids({ localLabs: true }), ['T2']);
+  assert.deepEqual(ids({ travelSupport: true }), ['T1']);
+  const olderOnly = { ...good(), id: 'T3', plain_title: 'z', technical_title: 'z', sponsor: 's', eligibility: [{ kind: 'must', concept: 'age', operator: '>=', value: 70 }] };
+  assert.deepEqual(filterTrials([base, olderOnly], { age: 64 }, c).map((r) => r.trial.id), ['T1']);
+  assert.deepEqual(filterTrials([base, olderOnly], { age: 72 }, c).map((r) => r.trial.id), ['T1', 'T3']);
 });
 
 test('site performance math: non-suppressed sites reconcile trials, rate, and participants', () => {

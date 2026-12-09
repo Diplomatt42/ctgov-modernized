@@ -103,12 +103,12 @@ export function renderTrial(root, route, ctx) {
             <div><dt>Conditions</dt><dd>${t.conditions.map((c) => `<a href="#/?condition=${c}">${esc(ctx.conditionByCode[c].label)}</a> ${code(c)}`).join('<br>')}</dd></div>
             ${t.setting !== 'any' ? `<div><dt>Stage or setting</dt><dd>${esc(SETTINGS[t.setting])}</dd></div>` : ''}
             ${t.line_of_therapy ? `<div><dt>Line of therapy</dt><dd>${esc(LINES[t.line_of_therapy])}</dd></div>` : ''}
-            ${t.biomarkers.length ? `<div><dt>Biomarkers</dt><dd>${t.biomarkers.map((b) => `<span class="tag">${esc(BIOMARKERS[b].label)}</span>`).join(' ')}</dd></div>` : ''}
+            ${t.biomarkers.length ? `<div><dt>Biomarkers</dt><dd>${t.biomarkers.map((b) => `<span class="tag tag-bio">${esc(BIOMARKERS[b].label)}</span>`).join(' ')}</dd></div>` : ''}
             ${t.drugs.length ? `<div><dt>Drugs</dt><dd>${t.drugs.map((d) => `<a href="#/drug/${d}">${esc(ctx.drugById[d].generic)}</a> ${code(ctx.drugById[d].codes[0])}`).join('<br>')}</dd></div>` : ''}
             <div><dt>Ages</dt><dd>${(() => { const b = ageBounds(t); return b.max >= 120 ? `${b.min}+` : `${b.min}–${b.max}`; })()}</dd></div>
             <div><dt>Sex</dt><dd>${{ all: 'All', female: 'Female only', male: 'Male only' }[trialSex(t)]}</dd></div>
             <div><dt>Healthy volunteers</dt><dd>${t.accepts_healthy_volunteers ? 'Accepted' : 'No'}</dd></div>
-            ${t.access && (t.access.remote_screening || t.access.local_labs || t.access.travel_support) ? `<div><dt>Remote access</dt><dd><div class="tags">${t.access.remote_screening ? '<span class="tag tag-access">Telehealth screening</span>' : ''}${t.access.local_labs ? '<span class="tag tag-access">Local labs allowed</span>' : ''}${t.access.travel_support ? '<span class="tag">Travel support</span>' : ''}</div></dd></div>` : ''}
+            ${t.access && (t.access.remote_screening || t.access.local_labs || t.access.travel_support) ? `<div><dt>Remote access</dt><dd><div class="tags">${t.access.remote_screening ? '<span class="tag tag-access">Telehealth screening</span>' : ''}${t.access.local_labs ? '<span class="tag tag-access">Local labs allowed</span>' : ''}${t.access.travel_support ? '<span class="tag tag-travel">Travel support</span>' : ''}</div></dd></div>` : ''}
           </dl>
         </div>
         <p class="disclaimer">Listing a study here does not mean it has been evaluated or approved by the federal government. All data in this demo is fictional.</p>

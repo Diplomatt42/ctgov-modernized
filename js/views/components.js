@@ -42,6 +42,7 @@ export function fmtMiles(d) {
 export function slotsText(n, waitlist = null) {
   if (n === null || n === undefined) return '<span class="muted">Not reported</span>';
   if (n === 0) return `<span class="slots slots-0">0 open</span>${waitlist === true ? ' <span class="wl">Waitlist open</span>' : waitlist === false ? ' <span class="hint inline">no waitlist</span>' : ''}`;
+  if (n <= 3) return `<span class="slots slots-low">${n} open</span>`;
   return `<span class="slots">${n} open</span>`;
 }
 export function contactCheck(check) {

@@ -97,9 +97,15 @@ try {
     const bio = await count();
     assert.ok(bio > 0 && bio < all, `biomarker filter ${bio}`);
     await page.click('#reset-facets');
+    await page.click('.facet-sec:has(input[name=studyType]) > summary');
     await page.check('input[name=studyType][value=expanded_access]');
     assert.ok(await count() >= 3, 'expanded access programs listed');
     assert.ok(await page.locator('.results-table .badge', { hasText: 'Available' }).count() >= 1);
+    await page.click('#reset-facets');
+    await page.check('input[name=travelSupport]');
+    const travel = await count();
+    assert.ok(travel > 0 && travel < all, `travelSupport filter ${travel}`);
+    assert.ok(await page.locator('.results-table .tag-travel', { hasText: 'Travel support' }).count() >= 1);
     await page.click('#reset-facets');
     assert.ok(await page.locator('#show-more').count() === 1, 'results are paged');
     await page.click('#compare-banner');

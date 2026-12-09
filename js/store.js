@@ -22,8 +22,8 @@ export function toggleSavedTrial(id) {
 // The live search query (not persisted unless the user saves it).
 export const searchState = {
   text: '', condition: null, drug: null, includeBroader: true, includeClosed: false,
-  phases: [], placeText: '', place: null, radius: null, ageMin: null, ageMax: null, sex: 'all',
-  healthy: false, sponsorTypes: [], confirmedOnly: false, hasSlots: false, waitlistOk: false,
-  remoteScreening: false, localLabs: false,
+  phases: [], placeText: '', place: null, radius: null, age: null, sex: 'all',
+  healthy: false, sponsorTypes: [], confirmedOnly: false, hasSlots: false,
+  remoteScreening: false, localLabs: false, travelSupport: false,
   studyTypes: [], settings: [], lines: [], biomarkers: [], sponsor: null, site: null, sort: 'relevance', dir: 1, shown: 25,
 };
