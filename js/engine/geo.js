@@ -1,0 +1,21 @@
+// Great-circle distance in miles.
+export function haversineMiles(a, b) {
+  const R = 3958.8;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+const OPEN = new Set(['recruiting', 'not_yet_recruiting']);
+export function nearestSite(sites, point, { openOnly = false } = {}) {
+  if (!point) return null;
+  let best = null;
+  for (const s of sites) {
+    if (openOnly && !OPEN.has(s.status)) continue;
+    const d = haversineMiles(point, s);
+    if (!best || d < best.distance) best = { site: s, distance: d };
+  }
+  return best;
+}
